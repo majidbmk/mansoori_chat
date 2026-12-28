@@ -1,0 +1,73 @@
+@font-face { font-family: 'Vazir'; src: url('../font/Tanha.woff') format('woff'); font-display: swap; }
+:root { --blue: #3390ec; --dark: #517da2; --muted: #8a949e; --line: #e4e7eb; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { font-family: 'Vazir', Tahoma, sans-serif; color: #111b21; background: #fff; cursor: url('curser/cursor.png'), auto; }
+a, button, #users li { cursor: url('curser/pointer.png'), pointer; }
+input { cursor: url('curser/text.png') 16 16, text; font: inherit; width: 100%; min-width: 0; outline: none; border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px; }
+input:focus { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+button { font: inherit; border: 0; background: var(--blue); color: #fff; }
+button:hover { filter: brightness(.93); }
+a { color: var(--blue); text-decoration: none; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+
+/* ---------- ورود و ثبت‌نام ---------- */
+.auth { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
+.auth-box { width: 100%; max-width: 360px; text-align: center; }
+.logo { width: 130px; height: 130px; object-fit: contain; }
+.auth h1 { margin: 16px 0 4px; font-size: 26px; }
+.auth p { color: var(--muted); margin: 0 0 24px; line-height: 1.8; }
+.auth input { margin-bottom: 14px; }
+.auth button { width: 100%; padding: 14px; border-radius: 12px; margin: 4px 0 18px; }
+.auth .errors { background: #fdecec; border-radius: 12px; padding: 10px; margin-bottom: 14px; }
+.auth .errors p { color: #c0392b; margin: 0; font-size: 13px; }
+
+/* ---------- صفحه چت ---------- */
+.page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.banner { background: var(--dark); color: #fff; text-align: center; padding: 10px 12px; font-size: 14px; line-height: 1.8; }
+.app { flex: 1; display: flex; min-height: 0; }
+.sidebar { width: 340px; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: #fff; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 66px; background: #fff; }
+.bar b { flex: 1; }
+.icon { width: 46px; height: 46px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 50%; background: none; color: var(--muted); }
+.icon:hover { background: #f1f3f5; }
+.search { padding: 0 12px 8px; }
+.search input { border-radius: 24px; background: #f1f3f5; padding: 10px 16px; }
+#users { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
+#users li { display: flex; align-items: center; gap: 12px; padding: 9px; border-radius: 12px; }
+#users li:hover { background: #f1f3f5; }
+#users li.active { background: var(--blue); color: #fff; }
+.avatar { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 20px; text-transform: uppercase; }
+#users li.active .avatar { border: 2px solid #fff; }
+
+.chat { flex: 1; min-width: 0; display: flex; flex-direction: column;
+    background: radial-gradient(#ffffff55 1.5px, transparent 2px) 0 0 / 26px 26px, linear-gradient(160deg, #d9e4a8, #8fbf9f); }
+.back { display: none; }
+#messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 16px max(12px, calc((100% - 720px) / 2)); }
+.message { position: relative; align-self: flex-end; max-width: min(75%, 440px); padding: 8px 12px 4px; background: #fff; border-radius: 16px 16px 16px 4px; box-shadow: 0 1px 2px #0002; overflow-wrap: anywhere; }
+.message.mine { align-self: flex-start; background: #e3fecd; border-radius: 16px 16px 4px 16px; }
+.body { white-space: pre-wrap; }
+.body a { display: flex; align-items: center; gap: 6px; }
+.body img { display: block; max-width: 100%; max-height: 300px; border-radius: 10px; }
+.message time { display: block; text-align: left; font-size: 11px; color: var(--muted); }
+.delete { position: absolute; right: 100%; bottom: 0; margin-right: 6px; width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: #ffffffd0; color: #d9534f; }
+.delete svg { width: 20px; height: 20px; }
+
+#send-form { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 744px; margin: 0 auto; padding: 8px 12px 16px; }
+#send-form input[type=text] { border: 0; border-radius: 24px; }
+#send-form .icon { background: #fff; }
+#send-form .send { background: var(--blue); color: #fff; }
+.send svg { transform: scaleX(-1); }
+
+/* ---------- موبایل: یا لیست، یا گفت‌وگو ---------- */
+@media (max-width: 700px) {
+    .banner { font-size: 12px; }
+    .sidebar { width: 100%; border: 0; }
+    .chat { display: none; }
+    .app.chat-open .sidebar { display: none; }
+    .app.chat-open .chat { display: flex; }
+    .back { display: grid; }
+    #send-form { gap: 5px; padding: 8px; }
+    #send-form .icon { width: 42px; height: 42px; }
+}

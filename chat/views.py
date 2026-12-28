@@ -1,0 +1,117 @@
+from django.contrib.auth import login
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, TemplateView
+from django.contrib import messages
+from django.contrib.auth.models import User
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.views import View
+
+from .models import Message
+
+from pathlib import Path
+
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+
+
+class RegisterView(CreateView):
+    form_class = UserCreationForm
+    template_name = 'register.html'
+    success_url = reverse_lazy('chat')
+
+    def form_valid(self, form):
+        response = super().form_valid(form)  # ذخیره کاربر
+        login(self.request, self.object)     # ورود خودکار
+        return response
+
+
+class ChatView(LoginRequiredMixin, TemplateView):
+    template_name = 'chat.html'
+
+
+
+class UserSearchView(LoginRequiredMixin, View):
+    def get(self, request):
+        me = request.user
+        query = request.GET.get('q', '').strip()
+
+        if query:
+            users = User.objects.filter(username__icontains=query)
+        else:
+            users = User.objects.filter(
+                Q(sent_messages__receiver=me) | Q(received_messages__sender=me)
+            ).distinct()
+
+        names = list(users.exclude(id=me.id).values_list('username', flat=True)[:20])
+        return JsonResponse({'users': names})
+
+
+class MessageListView(LoginRequiredMixin, View):
+    def get(self, request, username):
+        me = request.user
+        other = get_object_or_404(User, username=username)
+        messages = Message.objects.filter(
+            Q(sender=me, receiver=other) | Q(sender=other, receiver=me)
+        ).select_related('sender', 'receiver')
+        return JsonResponse({'messages': [m.to_dict() for m in messages]})
+
+
+
+
+IMAGE_TYPES = ['.jpg', '.jpeg', '.png', '.gif', '.webp']
+ALLOWED_TYPES = IMAGE_TYPES + ['.pdf', '.txt', '.zip', '.docx', '.xlsx', '.pptx', '.mp3', '.mp4']
+
+
+class UploadView(LoginRequiredMixin, View):
+    def post(self, request, username):
+        receiver = get_object_or_404(User, username=username)
+        file = request.FILES.get('file')
+
+        if not file or receiver == request.user:
+            return JsonResponse({'error': 'درخواست نامعتبر است'}, status=400)
+        if file.size > 5 * 1024 * 1024:
+            return JsonResponse({'error': 'حجم فایل بیشتر از ۵ مگابایت است'}, status=400)
+
+        extension = Path(file.name).suffix.lower()
+        if extension not in ALLOWED_TYPES:
+            return JsonResponse({'error': 'این نوع فایل مجاز نیست'}, status=400)
+
+        message = Message.objects.create(
+            sender=request.user,
+            receiver=receiver,
+            message_type='image' if extension in IMAGE_TYPES else 'file',
+            file=file,
+        )
+
+        # خبر دادن به دو طرف از طریق وب‌سوکت
+        channel_layer = get_channel_layer()
+        for user in (receiver, request.user):
+            async_to_sync(channel_layer.group_send)(
+                f'user_{user.id}',
+                {'type': 'chat.message', 'message': message.to_dict()},
+            )
+        return JsonResponse({'ok': True})
+
+
+
+class DeleteMessageView(LoginRequiredMixin, View):
+    def post(self, request, message_id):
+        # فقط فرستنده می‌تواند پیام خودش را حذف کند
+        message = get_object_or_404(Message, id=message_id, sender=request.user)
+        receiver_id = message.receiver_id
+
+        if message.file:
+            message.file.delete(save=False)  # حذف فایل از پوشه media
+        message.delete()
+
+        channel_layer = get_channel_layer()
+        for user_id in (receiver_id, request.user.id):
+            async_to_sync(channel_layer.group_send)(
+                f'user_{user_id}',
+                {'type': 'chat.delete', 'id': message_id},
+            )
+        return JsonResponse({'ok': True})

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<main class="auth">
+    <div class="auth-box">
+        <img class="logo" src="{% static 'logo/logo.png' %}" alt="Mansoori Chat">
+        <h1>ساخت حساب</h1>
+        <p>رمز عبور حداقل ۸ کاراکتر باشد و فقط عدد نباشد</p>
+        {% if form.errors %}
+            <div class="errors">
+                {% for errors in form.errors.values %}
+                    {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="text" name="username" value="{{ form.username.value|default:'' }}" placeholder="نام کاربری" required>
+            <input type="password" name="password1" placeholder="رمز عبور" required>
+            <input type="password" name="password2" placeholder="تکرار رمز عبور" required>
+            <button type="submit">ثبت‌نام</button>
+        </form>
+        <a href="{% url 'login' %}">حساب دارم، ورود</a>
+    </div>
+</main>
+{% endblock %}

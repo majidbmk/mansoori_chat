@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="page">
+    <div class="banner">پروژه پیام رسان با websocket برای درس شبکه های کامپیوتری کد چهارشنبه 8 تا 10 مجید برمکی</div>
+    <div class="app" id="app">
+        <aside class="sidebar">
+            <header class="bar">
+                <span class="avatar" id="my-avatar" data-name="{{ user.username }}"></span>
+                <b>{{ user.username }}</b>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="icon" title="خروج">
+                        <svg viewBox="0 0 24 24"><path d="M5 3h8v2H5v14h8v2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm11 4 5 5-5 5v-4H9v-2h7z"/></svg>
+                    </button>
+                </form>
+            </header>
+            <div class="search"><input type="text" id="search" placeholder="جست‌وجوی نام کاربری" autocomplete="off"></div>
+            <ul id="users"></ul>
+        </aside>
+
+        <main class="chat">
+            <header class="bar">
+                <button type="button" class="icon back" id="back" title="بازگشت">
+                    <svg viewBox="0 0 24 24"><path d="M4 11h12.2l-5.6-5.6L12 4l8 8-8 8-1.4-1.4 5.6-5.6H4z"/></svg>
+                </button>
+                <span class="avatar" id="chat-avatar" hidden></span>
+                <b id="chat-title">یک گفت‌وگو را انتخاب کنید</b>
+            </header>
+            <div id="messages"></div>
+            <form id="send-form" hidden>
+                {% csrf_token %}
+                <input type="file" id="file" hidden>
+                <button type="button" class="icon" id="attach" title="ارسال فایل">
+                    <svg viewBox="0 0 24 24"><path d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.500 2.500 0 0 1 5 0v10.500a1 1 0 0 1-2 0V6H10v9.500a2.500 2.500 0 0 0 5 0V5a4 4 0 0 0-8 0v12.500a5.500 5.500 0 0 0 11 0V6z"/></svg>
+                </button>
+                <button type="button" class="icon" id="location" title="ارسال موقعیت">
+                    <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.500a2.500 2.500 0 1 1 0-5 2.500 2.500 0 0 1 0 5z"/></svg>
+                </button>
+                <input type="text" id="text" placeholder="پیام" autocomplete="off">
+                <button type="submit" class="icon send" title="ارسال">
+                    <svg viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg>
+                </button>
+            </form>
+        </main>
+    </div>
+</div>
+<script src="{% static 'script/chat.js' %}"></script>
+{% endblock %}

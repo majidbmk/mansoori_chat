@@ -1,0 +1,209 @@
+// ========== عناصر صفحه ==========
+const app = document.getElementById('app');
+const searchInput = document.getElementById('search');
+const userList = document.getElementById('users');
+const chatTitle = document.getElementById('chat-title');
+const chatAvatar = document.getElementById('chat-avatar');
+const messagesBox = document.getElementById('messages');
+const sendForm = document.getElementById('send-form');
+const textInput = document.getElementById('text');
+const fileInput = document.getElementById('file');
+const csrfToken = sendForm.querySelector('[name=csrfmiddlewaretoken]').value;
+
+const COLORS = ['#e17076', '#7bc862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774'];
+const TRASH_ICON = '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/></svg>';
+
+let currentUser = null;  // کسی که الان با او چت می‌کنیم
+let socket;
+
+// ========== آواتار رنگی ==========
+// رنگ از روی نام ساخته می‌شود، پس رنگ هر کاربر همیشه ثابت است
+function setAvatar(element, username) {
+    let sum = 0;
+    for (const letter of username) sum += letter.charCodeAt(0);
+    element.textContent = username[0];
+    element.style.background = COLORS[sum % COLORS.length];
+}
+
+// ========== لیست کاربران ==========
+async function loadUsers() {
+    const response = await fetch(`/users/?q=${encodeURIComponent(searchInput.value)}`);
+    const data = await response.json();
+
+    userList.innerHTML = '';
+    for (const username of data.users) {
+        const li = document.createElement('li');
+        li.innerHTML = '<span class="avatar"></span><span></span>';
+        setAvatar(li.children[0], username);
+        li.children[1].textContent = username;
+        if (username === currentUser) li.className = 'active';
+        li.onclick = () => openChat(username);
+        userList.appendChild(li);
+    }
+}
+
+async function openChat(username) {
+    currentUser = username;
+    chatTitle.textContent = username;
+    setAvatar(chatAvatar, username);
+    chatAvatar.hidden = false;
+    sendForm.hidden = false;
+    app.classList.add('chat-open');  // برای موبایل
+    loadUsers();
+
+    const response = await fetch(`/messages/${encodeURIComponent(username)}/`);
+    const data = await response.json();
+
+    messagesBox.innerHTML = '';
+    data.messages.forEach(addMessage);
+}
+
+// ========== نمایش پیام ==========
+function addMessage(message) {
+    const isMine = message.sender !== currentUser;
+
+    const div = document.createElement('div');
+    div.className = isMine ? 'message mine' : 'message';
+    div.dataset.id = message.id;
+    div.innerHTML = '<div class="body"></div><time></time>';
+    const body = div.querySelector('.body');
+
+    if (message.type === 'text') {
+        body.textContent = message.text;
+    } else {
+        const link = document.createElement('a');
+        link.target = '_blank';
+        body.appendChild(link);
+
+        if (message.type === 'image') {
+            link.href = message.file_url;
+            const img = document.createElement('img');
+            img.src = message.file_url;
+            img.onload = scrollToBottom;
+            link.appendChild(img);
+        } else if (message.type === 'file') {
+            link.href = message.file_url;
+            link.textContent = 'دانلود فایل: ' + decodeURIComponent(message.file_url.split('/').pop());
+        } else {
+            const lat = message.latitude;
+            const lng = message.longitude;
+            link.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
+            link.textContent = 'مشاهده موقعیت روی نقشه';
+        }
+    }
+
+    div.querySelector('time').textContent = new Date(message.created_at)
+        .toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+
+    if (isMine) {
+        const button = document.createElement('button');
+        button.className = 'delete';
+        button.title = 'حذف پیام';
+        button.innerHTML = TRASH_ICON;
+        button.onclick = () => deleteMessage(message.id);
+        div.appendChild(button);
+    }
+
+    messagesBox.appendChild(div);
+    scrollToBottom();
+}
+
+function scrollToBottom() {
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+}
+
+// ========== وب‌سوکت ==========
+function connectSocket() {
+    const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+    socket = new WebSocket(`${protocol}://${location.host}/ws/chat/`);
+
+    // دریافت از سرور
+    socket.onmessage = function (event) {
+        const message = JSON.parse(event.data);
+        if (message.deleted) {
+            document.querySelector(`[data-id="${message.deleted}"]`)?.remove();
+        } else if (message.sender === currentUser || message.receiver === currentUser) {
+            addMessage(message);
+        }
+        loadUsers();
+    };
+
+    // اگر قطع شد، دو ثانیه بعد دوباره وصل شو
+    socket.onclose = () => setTimeout(connectSocket, 2000);
+}
+
+// ارسال به سرور
+function sendData(data) {
+    if (socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify(data));
+    return true;
+}
+
+// ========== ارسال متن ==========
+sendForm.addEventListener('submit', function (event) {
+    event.preventDefault();  // صفحه رفرش نشود
+    const text = textInput.value.trim();
+    if (text && sendData({ to: currentUser, text: text })) {
+        textInput.value = '';
+    }
+});
+
+// ========== ارسال فایل (با HTTP) ==========
+document.getElementById('attach').onclick = () => fileInput.click();
+
+fileInput.onchange = async function () {
+    if (!fileInput.files.length) return;
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    const response = await fetch(`/upload/${encodeURIComponent(currentUser)}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken },
+        body: formData,
+    });
+    if (!response.ok) alert((await response.json()).error);
+    fileInput.value = '';
+};
+
+// ========== ارسال موقعیت مکانی ==========
+document.getElementById('location').onclick = function () {
+    const receiver = currentUser;  // گیرنده را همین لحظه نگه می‌داریم
+
+    // ۲. اگر موقعیت پیدا شد
+    function onSuccess(position) {
+        sendData({
+            to: receiver,
+            latitude: position.coords.latitude,    // عرض جغرافیایی
+            longitude: position.coords.longitude,  // طول جغرافیایی
+        });
+    }
+
+    // ۳. اگر خطا رخ داد
+    function onError(error) {
+        alert('دریافت موقعیت ممکن نشد: ' + error.message);
+    }
+
+    // ۱. درخواست موقعیت از مرورگر (بار اول از کاربر اجازه می‌گیرد)
+    navigator.geolocation.getCurrentPosition(onSuccess, onError, { timeout: 15000 });
+};
+
+// ========== حذف پیام ==========
+async function deleteMessage(id) {
+    if (!confirm('این پیام برای هر دو طرف حذف شود؟')) return;
+
+    const response = await fetch(`/delete/${id}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken },
+    });
+    if (!response.ok) alert('حذف پیام انجام نشد');
+}
+
+// ========== شروع برنامه ==========
+searchInput.addEventListener('input', loadUsers);
+document.getElementById('back').onclick = () => app.classList.remove('chat-open');
+
+const myAvatar = document.getElementById('my-avatar');
+setAvatar(myAvatar, myAvatar.dataset.name);
+connectSocket();
+loadUsers();
