@@ -3,9 +3,9 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.contrib.auth.models import User
 from .models import Message
 
+online_users = {}  # {user_id: تعداد اتصال‌های باز}
 
 class ChatConsumer(AsyncJsonWebsocketConsumer):
-
     async def connect(self):
         self.user = self.scope['user']
         if not self.user.is_authenticated:
@@ -14,14 +14,33 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
         self.group_name = f'user_{self.user.id}'
         await self.channel_layer.group_add(self.group_name, self.channel_name)
+        await self.channel_layer.group_add('presence', self.channel_name)  # گروه همه
         await self.accept()
 
+        online_users[self.user.id] = online_users.get(self.user.id, 0) + 1
+        if online_users[self.user.id] == 1:  # اولین اتصال: تازه آنلاین شده
+            await self.notify_presence(True)
+
     async def disconnect(self, close_code):
-        if self.user.is_authenticated:
-            await self.channel_layer.group_discard(self.group_name, self.channel_name)
+        if not self.user.is_authenticated:
+            return
+
+        await self.channel_layer.group_discard(self.group_name, self.channel_name)
+        await self.channel_layer.group_discard('presence', self.channel_name)
+
+        online_users[self.user.id] -= 1
+        if online_users[self.user.id] == 0:  # آخرین اتصال هم بسته شد
+            del online_users[self.user.id]
+            await self.notify_presence(False)
+
+    async def notify_presence(self, online):
+        await self.channel_layer.group_send('presence', {
+            'type': 'chat.message',
+            'message': {'presence': self.user.username, 'online': online},
+        }) 
 
     async def receive_json(self, content):
-        """وقتی مرورگر پیامی می‌فرستد اجرا می‌شود"""
+        """دریافت پیام از مرورگر """
         result = await self.save_message(content)
         if result is None:
             return

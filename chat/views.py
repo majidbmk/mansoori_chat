@@ -14,6 +14,8 @@ from pathlib import Path
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from .forms import Myform
+from .consumers import online_users
+
 
 class RegisterView(CreateView):
 
@@ -40,11 +42,15 @@ class UserSearchView(LoginRequiredMixin, View):
             users = User.objects.filter(username__icontains=query)
         else:
             users = User.objects.filter(
+                Q(sender_messages__receiver=me) if False else
                 Q(sent_messages__receiver=me) | Q(received_messages__sender=me)
             ).distinct()
 
-        names = list(users.exclude(id=me.id).values_list('username', flat=True)[:20])
-        return JsonResponse({'users': names})
+        result = [
+            {'username': user.username, 'online': user.id in online_users}
+            for user in users.exclude(id=me.id)[:20]
+        ]
+        return JsonResponse({'users': result})
 
 
 class MessageListView(LoginRequiredMixin, View):
@@ -54,7 +60,10 @@ class MessageListView(LoginRequiredMixin, View):
         messages = Message.objects.filter(
             Q(sender=me, receiver=other) | Q(sender=other, receiver=me)
         ).select_related('sender', 'receiver')
-        return JsonResponse({'messages': [m.to_dict() for m in messages]})
+        return JsonResponse({
+            'messages': [m.to_dict() for m in messages],
+            'online': other.id in online_users,
+        })
 
 
 
@@ -114,7 +123,6 @@ class DeleteMessageView(LoginRequiredMixin, View):
 
 class EditMessageView(LoginRequiredMixin, View):
     def post(self, request, message_id):
-        # فقط پیام متنیِ خود کاربر قابل ویرایش است
         message = get_object_or_404(
             Message, id=message_id, sender=request.user, message_type='text'
         )

@@ -33,12 +33,14 @@ async function loadUsers() {
     const data = await response.json();
 
     userList.innerHTML = '';
-    for (const username of data.users) {
+    for (const user of data.users) {
+        const username = user.username;
         const li = document.createElement('li');
         li.innerHTML = '<span class="avatar"></span><span></span>';
         setAvatar(li.children[0], username);
         li.children[1].textContent = username;
-        if (username === currentUser) li.className = 'active';
+        if (username === currentUser) li.classList.add('active');
+        if (user.online) li.classList.add('online');  // نقطه سبز
         li.onclick = () => openChat(username);
         userList.appendChild(li);
     }
@@ -48,6 +50,7 @@ async function openChat(username) {
     if (username !== currentUser) clearPreview();
     currentUser = username;
     chatTitle.textContent = username;
+    chatStatus.textContent = '';
     setAvatar(chatAvatar, username);
     chatAvatar.hidden = false;
     sendForm.hidden = false;
@@ -60,6 +63,14 @@ async function openChat(username) {
 
     messagesBox.innerHTML = '';
     data.messages.forEach(addMessage);
+    showStatus(data.online);
+}
+
+// ========== وضعیت آنلاین ==========
+const chatStatus = document.getElementById('chat-status');
+
+function showStatus(online) {
+    chatStatus.textContent = online ? 'آنلاین' : 'آفلاین';
 }
 
 // ========== نمایش پیام ==========
@@ -136,6 +147,10 @@ function connectSocket() {
     // دریافت از سرور
     socket.onmessage = function (event) {
         const message = JSON.parse(event.data);
+        // وضعیت کاربرِ گفت‌وگوی باز تغییر کرده
+        if (message.presence && message.presence === currentUser) {
+            showStatus(message.online);
+        }
         if (message.cleared) {
             // اگر همین گفت‌وگو باز است، صفحه را خالی کن
             if (message.cleared.includes(currentUser) && message.cleared.includes(myAvatar.dataset.name)) {
