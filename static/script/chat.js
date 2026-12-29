@@ -51,6 +51,7 @@ async function openChat(username) {
     setAvatar(chatAvatar, username);
     chatAvatar.hidden = false;
     sendForm.hidden = false;
+    menuButton.hidden = false;
     app.classList.add('chat-open');  // برای موبایل
     loadUsers();
 
@@ -135,7 +136,12 @@ function connectSocket() {
     // دریافت از سرور
     socket.onmessage = function (event) {
         const message = JSON.parse(event.data);
-        if (message.deleted) {
+        if (message.cleared) {
+            // اگر همین گفت‌وگو باز است، صفحه را خالی کن
+            if (message.cleared.includes(currentUser) && message.cleared.includes(myAvatar.dataset.name)) {
+                messagesBox.innerHTML = '';
+            }
+        } else if (message.deleted) {
             document.querySelector(`[data-id="${message.deleted}"]`)?.remove();
         } else if (message.edited) {
             // پیام ویرایش شده: فقط متن همان حباب را عوض کن
@@ -265,6 +271,39 @@ async function deleteMessage(id) {
     });
     if (!response.ok) alert('حذف پیام انجام نشد');
 }
+
+// ========== منوی اطلاعات کاربر ==========
+const menu = document.getElementById('menu');
+const menuButton = document.getElementById('menu-open');
+
+// تاریخ را به شمسی نمایش می‌دهد
+function formatDate(value) {
+    return value ? new Date(value).toLocaleDateString('fa-IR') : 'هنوز وارد نشده';
+}
+
+menuButton.onclick = async function () {
+    const response = await fetch(`/info/${encodeURIComponent(currentUser)}/`);
+    const user = await response.json();
+
+    document.getElementById('info-username').textContent = user.username;
+    document.getElementById('info-name').textContent = user.full_name || 'ثبت نشده';
+    document.getElementById('info-joined').textContent = formatDate(user.date_joined);
+    document.getElementById('info-login').textContent = formatDate(user.last_login);
+    menu.showModal();
+};
+
+document.getElementById('menu-close').onclick = () => menu.close();
+
+document.getElementById('clear-all').onclick = async function () {
+    if (!confirm('کل پیام‌های این گفت‌وگو برای هر دو طرف حذف شود؟')) return;
+
+    const response = await fetch(`/clear/${encodeURIComponent(currentUser)}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken },
+    });
+    if (response.ok) menu.close();
+    else alert('حذف پیام‌ها انجام نشد');
+};
 
 // ========== شروع برنامه ==========
 searchInput.addEventListener('input', loadUsers);

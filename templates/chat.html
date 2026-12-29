@@ -26,6 +26,9 @@
                 </button>
                 <span class="avatar" id="chat-avatar" hidden></span>
                 <b id="chat-title">یک گفت‌وگو را انتخاب کنید</b>
+                <button type="button" class="icon" id="menu-open" title="منو" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+                </button>
             </header>
             <div id="messages"></div>
             <div id="preview" hidden>
@@ -52,5 +55,14 @@
         </main>
     </div>
 </div>
+<dialog id="menu">
+    <h3>اطلاعات کاربر</h3>
+    <p>نام کاربری: <b id="info-username"></b></p>
+    <p>نام و نام خانوادگی: <b id="info-name"></b></p>
+    <p>تاریخ عضویت: <b id="info-joined"></b></p>
+    <p>آخرین ورود: <b id="info-login"></b></p>
+    <button type="button" id="clear-all" class="danger">حذف کل پیام‌ها</button>
+    <button type="button" id="menu-close">بستن</button>
+</dialog>
 <script src="{% static 'script/chat.js' %}"></script>
 {% endblock %}

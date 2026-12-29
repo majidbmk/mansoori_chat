@@ -9,17 +9,15 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views import View
-
 from .models import Message
-
 from pathlib import Path
-
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
-
+from .forms import Myform
 
 class RegisterView(CreateView):
-    form_class = UserCreationForm
+
+    form_class = Myform
     template_name = 'register.html'
     success_url = reverse_lazy('chat')
 
@@ -31,7 +29,6 @@ class RegisterView(CreateView):
 
 class ChatView(LoginRequiredMixin, TemplateView):
     template_name = 'chat.html'
-
 
 
 class UserSearchView(LoginRequiredMixin, View):
@@ -61,9 +58,8 @@ class MessageListView(LoginRequiredMixin, View):
 
 
 
-
 IMAGE_TYPES = ['.jpg', '.jpeg', '.png', '.gif', '.webp']
-ALLOWED_TYPES = IMAGE_TYPES + ['.pdf', '.txt', '.zip', '.docx', '.xlsx', '.pptx', '.mp3', '.mp4']
+ALLOWED_TYPES = IMAGE_TYPES + ['.pdf', '.txt', '.zip', '.docx', '.xlsx', '.pptx', '.mp3', '.mp4' , '.py' , '.html' , '.css' , '.apk']
 
 
 class UploadView(LoginRequiredMixin, View):
@@ -73,8 +69,8 @@ class UploadView(LoginRequiredMixin, View):
 
         if not file or receiver == request.user:
             return JsonResponse({'error': 'درخواست نامعتبر است'}, status=400)
-        if file.size > 5 * 1024 * 1024:
-            return JsonResponse({'error': 'حجم فایل بیشتر از ۵ مگابایت است'}, status=400)
+        if file.size > 7 * 1024 * 1024:
+            return JsonResponse({'error': 'حجم فایل بیشتر از 7 مگابایت است'}, status=400)
 
         extension = Path(file.name).suffix.lower()
         if extension not in ALLOWED_TYPES:
@@ -97,7 +93,6 @@ class UploadView(LoginRequiredMixin, View):
         return JsonResponse({'ok': True})
 
 
-
 class DeleteMessageView(LoginRequiredMixin, View):
     def post(self, request, message_id):
         # فقط فرستنده می‌تواند پیام خودش را حذف کند
@@ -115,8 +110,6 @@ class DeleteMessageView(LoginRequiredMixin, View):
                 {'type': 'chat.delete', 'id': message_id},
             )
         return JsonResponse({'ok': True})
-
-
 
 
 class EditMessageView(LoginRequiredMixin, View):
@@ -140,5 +133,41 @@ class EditMessageView(LoginRequiredMixin, View):
             async_to_sync(channel_layer.group_send)(
                 f'user_{user_id}',
                 {'type': 'chat.message', 'message': data},
+            )
+        return JsonResponse({'ok': True})
+
+
+
+
+class UserInfoView(LoginRequiredMixin, View):
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        return JsonResponse({
+            'username': user.username,
+            'full_name': user.get_full_name(),
+            'date_joined': user.date_joined,
+            'last_login': user.last_login,
+        })
+
+
+class ClearMessagesView(LoginRequiredMixin, View):
+    def post(self, request, username):
+        me = request.user
+        other = get_object_or_404(User, username=username)
+        messages = Message.objects.filter(
+            Q(sender=me, receiver=other) | Q(sender=other, receiver=me)
+        )
+
+        for message in messages:
+            if message.file:
+                message.file.delete(save=False)
+        messages.delete()
+
+        channel_layer = get_channel_layer()
+        for user in (me, other):
+            async_to_sync(channel_layer.group_send)(
+                f'user_{user.id}',
+                {'type': 'chat.message',
+                 'message': {'cleared': [me.username, other.username]}},
             )
         return JsonResponse({'ok': True})
