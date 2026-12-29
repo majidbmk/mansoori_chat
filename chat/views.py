@@ -115,3 +115,30 @@ class DeleteMessageView(LoginRequiredMixin, View):
                 {'type': 'chat.delete', 'id': message_id},
             )
         return JsonResponse({'ok': True})
+
+
+
+
+class EditMessageView(LoginRequiredMixin, View):
+    def post(self, request, message_id):
+        # فقط پیام متنیِ خود کاربر قابل ویرایش است
+        message = get_object_or_404(
+            Message, id=message_id, sender=request.user, message_type='text'
+        )
+        text = request.POST.get('text', '').strip()
+        if not text:
+            return JsonResponse({'error': 'متن خالی است'}, status=400)
+
+        message.text = text
+        message.save(update_fields=['text'])
+
+        data = message.to_dict()
+        data['edited'] = True
+
+        channel_layer = get_channel_layer()
+        for user_id in (message.receiver_id, request.user.id):
+            async_to_sync(channel_layer.group_send)(
+                f'user_{user_id}',
+                {'type': 'chat.message', 'message': data},
+            )
+        return JsonResponse({'ok': True})

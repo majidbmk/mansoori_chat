@@ -14,4 +14,5 @@ urlpatterns = [
 
     path('upload/<str:username>/', views.UploadView.as_view(), name='upload'),
     path('delete/<int:message_id>/', views.DeleteMessageView.as_view(), name='delete_message'),
+    path('edit/<int:message_id>/', views.EditMessageView.as_view(), name='edit_message'),
 ]

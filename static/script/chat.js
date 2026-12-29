@@ -13,6 +13,8 @@ const csrfToken = sendForm.querySelector('[name=csrfmiddlewaretoken]').value;
 const COLORS = ['#e17076', '#7bc862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774'];
 const TRASH_ICON = '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/></svg>';
 
+const EDIT_ICON = '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>';
+
 let currentUser = null;  // کسی که الان با او چت می‌کنیم
 let socket;
 
@@ -96,16 +98,28 @@ function addMessage(message) {
         .toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
 
     if (isMine) {
-        const button = document.createElement('button');
-        button.className = 'delete';
-        button.title = 'حذف پیام';
-        button.innerHTML = TRASH_ICON;
-        button.onclick = () => deleteMessage(message.id);
-        div.appendChild(button);
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        // مداد فقط برای پیام متنی، و بالای سطل زباله
+        if (message.type === 'text') {
+            actions.appendChild(createButton(EDIT_ICON, 'ویرایش پیام', () => editMessage(message.id)));
+        }
+        actions.appendChild(createButton(TRASH_ICON, 'حذف پیام', () => deleteMessage(message.id)));
+        div.appendChild(actions);
     }
 
     messagesBox.appendChild(div);
     scrollToBottom();
+}
+
+function createButton(icon, title, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.title = title;
+    button.innerHTML = icon;
+    button.onclick = action;
+    return button;
 }
 
 function scrollToBottom() {
@@ -122,6 +136,10 @@ function connectSocket() {
         const message = JSON.parse(event.data);
         if (message.deleted) {
             document.querySelector(`[data-id="${message.deleted}"]`)?.remove();
+        } else if (message.edited) {
+            // پیام ویرایش شده: فقط متن همان حباب را عوض کن
+            const body = document.querySelector(`[data-id="${message.id}"] .body`);
+            if (body) body.textContent = message.text;
         } else if (message.sender === currentUser || message.receiver === currentUser) {
             addMessage(message);
         }
@@ -187,6 +205,23 @@ document.getElementById('location').onclick = function () {
     // ۱. درخواست موقعیت از مرورگر (بار اول از کاربر اجازه می‌گیرد)
     navigator.geolocation.getCurrentPosition(onSuccess, onError, { timeout: 15000 });
 };
+
+// ========== ویرایش پیام ==========
+async function editMessage(id) {
+    const body = document.querySelector(`[data-id="${id}"] .body`);
+    const text = prompt('متن جدید پیام:', body.textContent);
+    if (text === null || !text.trim()) return;  // انصراف یا متن خالی
+
+    const formData = new FormData();
+    formData.append('text', text);
+
+    const response = await fetch(`/edit/${id}/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken },
+        body: formData,
+    });
+    if (!response.ok) alert('ویرایش پیام انجام نشد');
+}
 
 // ========== حذف پیام ==========
 async function deleteMessage(id) {

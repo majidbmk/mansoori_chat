@@ -1,11 +1,11 @@
-@font-face { font-family: 'Vazir'; src: url('../font/Tanha.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'Vazir'; src: url('font/Tanha.woff') format('woff'); font-display: swap; }
 :root { --blue: #3390ec; --dark: #517da2; --muted: #8a949e; --line: #e4e7eb; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
-body { font-family: 'Vazir', Tahoma, sans-serif; color: #111b21; background: #fff; cursor: url('../curser/cursor.png'), auto; }
-a, button, #users li { cursor: url('../curser/pointer.png'), pointer; }
-input { cursor: url('../curser/text.png') 16 16, text; font: inherit; width: 100%; min-width: 0; outline: none; border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px; }
+body { font-family: 'Vazir', Tahoma, sans-serif; color: #111b21; background: #fff; cursor: url('curser/cursor.png'), auto; }
+a, button, #users li { cursor: url('curser/pointer.png'), pointer; }
+input { cursor: url('curser/text.png') 16 16, text; font: inherit; width: 100%; min-width: 0; outline: none; border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px; }
 input:focus { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 button { font: inherit; border: 0; background: var(--blue); color: #fff; }
 button:hover { filter: brightness(.93); }
@@ -51,8 +51,11 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .body a { display: flex; align-items: center; gap: 6px; }
 .body img { display: block; max-width: 100%; max-height: 300px; border-radius: 10px; }
 .message time { display: block; text-align: left; font-size: 11px; color: var(--muted); }
-.delete { position: absolute; right: 100%; bottom: 0; margin-right: 6px; width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: #ffffffd0; color: #d9534f; }
-.delete svg { width: 20px; height: 20px; }
+.message.mine { min-height: 54px; }
+.actions { position: absolute; right: 100%; bottom: 0; margin-right: 5px; display: flex; flex-direction: column; gap: 3px; }
+.actions button { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #ffffffd0; color: var(--blue); }
+.actions button:last-child { color: #d9534f; }
+.actions svg { width: 14px; height: 14px; }
 
 #send-form { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 744px; margin: 0 auto; padding: 8px 12px 16px; }
 #send-form input[type=text] { border: 0; border-radius: 24px; }
