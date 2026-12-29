@@ -1,11 +1,11 @@
-@font-face { font-family: 'Vazir'; src: url('font/Tanha.woff') format('woff'); font-display: swap; }
-:root { --blue: #3390ec; --dark: #517da2; --muted: #8a949e; --line: #e4e7eb; }
+@font-face { font-family: 'Vazir'; src: url('../font/Tanha.woff') format('woff'); font-display: swap; }
+:root { --blue: #517da2; --dark: #517da2; --muted: #8a949e; --line: #e4e7eb; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
-body { font-family: 'Vazir', Tahoma, sans-serif; color: #111b21; background: #fff; cursor: url('curser/cursor.png'), auto; }
-a, button, #users li { cursor: url('curser/pointer.png'), pointer; }
-input { cursor: url('curser/text.png') 16 16, text; font: inherit; width: 100%; min-width: 0; outline: none; border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px; }
+body { font-family: 'Vazir', Tahoma, sans-serif; color: #111b21; background: #fff; cursor: url('../curser/cursor.png'), auto; }
+a, button, #users li { cursor: url('../curser/pointer.png'), pointer; }
+input { cursor: url('../curser/text.png') 16 16, text; font: inherit; width: 100%; min-width: 0; outline: none; border: 1px solid var(--line); border-radius: 12px; padding: 13px 16px; }
 input:focus { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 button { font: inherit; border: 0; background: var(--blue); color: #fff; }
 button:hover { filter: brightness(.93); }
@@ -73,4 +73,9 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
     .back { display: grid; }
     #send-form { gap: 5px; padding: 8px; }
     #send-form .icon { width: 42px; height: 42px; }
+}
+
+::selection{
+    background-color: #517da2;
+    color: #FFFFFF;
 }
