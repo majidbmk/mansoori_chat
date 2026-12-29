@@ -45,6 +45,7 @@ async function loadUsers() {
 }
 
 async function openChat(username) {
+    if (username !== currentUser) clearPreview();
     currentUser = username;
     chatTitle.textContent = username;
     setAvatar(chatAvatar, username);
@@ -157,32 +158,63 @@ function sendData(data) {
     return true;
 }
 
-// ========== ارسال متن ==========
-sendForm.addEventListener('submit', function (event) {
-    event.preventDefault();  // صفحه رفرش نشود
-    const text = textInput.value.trim();
-    if (text && sendData({ to: currentUser, text: text })) {
-        textInput.value = '';
-    }
-});
+// ========== پیش‌نمایش فایل ==========
+const preview = document.getElementById('preview');
+const previewImage = document.getElementById('preview-image');
+const previewName = document.getElementById('preview-name');
 
-// ========== ارسال فایل (با HTTP) ==========
 document.getElementById('attach').onclick = () => fileInput.click();
 
-fileInput.onchange = async function () {
-    if (!fileInput.files.length) return;
+// با انتخاب فایل چیزی ارسال نمی‌شود، فقط نمایش داده می‌شود
+fileInput.onchange = function () {
+    const file = fileInput.files[0];
+    if (!file) return clearPreview();
 
+    const isImage = file.type.startsWith('image/');
+    URL.revokeObjectURL(previewImage.src);  // آزاد کردن عکس قبلی
+    if (isImage) previewImage.src = URL.createObjectURL(file);  // آدرس موقت داخل مرورگر
+
+    previewImage.hidden = !isImage;
+    previewName.hidden = isImage;
+    previewName.textContent = file.name;
+    preview.hidden = false;
+};
+
+function clearPreview() {
+    fileInput.value = '';
+    preview.hidden = true;
+}
+
+document.getElementById('preview-cancel').onclick = clearPreview;
+
+// ========== ارسال فایل (با HTTP) ==========
+async function uploadFile(file, receiver) {
     const formData = new FormData();
-    formData.append('file', fileInput.files[0]);
+    formData.append('file', file);
 
-    const response = await fetch(`/upload/${encodeURIComponent(currentUser)}/`, {
+    const response = await fetch(`/upload/${encodeURIComponent(receiver)}/`, {
         method: 'POST',
         headers: { 'X-CSRFToken': csrfToken },
         body: formData,
     });
     if (!response.ok) alert((await response.json()).error);
-    fileInput.value = '';
-};
+}
+
+// ========== دکمه ارسال ==========
+sendForm.addEventListener('submit', function (event) {
+    event.preventDefault();  // صفحه رفرش نشود
+
+    const file = fileInput.files[0];
+    if (file) {
+        uploadFile(file, currentUser);
+        clearPreview();
+    }
+
+    const text = textInput.value.trim();
+    if (text && sendData({ to: currentUser, text: text })) {
+        textInput.value = '';
+    }
+});
 
 // ========== ارسال موقعیت مکانی ==========
 document.getElementById('location').onclick = function () {
